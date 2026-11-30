@@ -2,6 +2,7 @@
 import logging
 import time
 from uuid import uuid4
+import asyncio
 
 from fastapi import APIRouter, Body, HTTPException, Request, Response
 
@@ -93,8 +94,10 @@ async def _process_request(
 
     for attempt_number in range(1, settings.MAX_PROVIDER_ATTEMPTS + 1):
         try:
-            lease = await provider_router.select(
+            lease = await select_provider_with_wait(
+                provider_router=provider_router,
                 exclude=set(attempted_providers),
+                timeout=2.0,
             )
 
         except NoProviderAvailableError:
@@ -261,6 +264,27 @@ async def _process_request(
         status_code=503,
         detail=failure_data,
     )
+
+
+async def select_provider_with_wait(
+    provider_router,
+    exclude: set[str],
+    timeout: float = 2.0,
+    interval: float = 0.05,
+):
+    deadline = asyncio.get_running_loop().time() + timeout
+
+    while True:
+        try:
+            return await provider_router.select(exclude=exclude)
+
+        except NoProviderAvailableError:
+            remaining = deadline - asyncio.get_running_loop().time()
+
+            if remaining <= 0:
+                raise
+
+            await asyncio.sleep(min(interval, remaining))
 
 
 @router.post("/v1/process")
