@@ -1,0 +1,28 @@
+# Web Framework
+fastapi
+uvicorn[standard]
+
+# Validation & Configuration
+pydantic
+pydantic-settings
+
+# HTTP Client
+httpx
+
+# Database
+sqlalchemy[asyncio]
+asyncpg
+
+# Message Broker
+aio-pika
+
+# Cache
+redis
+
+# Testing
+pytest
+pytest-asyncio
+httpx
+
+# Code Quality
+ruff
