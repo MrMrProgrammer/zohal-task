@@ -58,6 +58,9 @@ class AdmissionController:
         return bool(result)
 
     async def acquire(self) -> None:
+        if settings.BENCHMARK_UNLIMITED:
+            return
+
         deadline = time.monotonic() + settings.API_ADMISSION_WAIT_TIMEOUT
 
         while True:

@@ -91,7 +91,7 @@ class ProviderRouter:
                 client.name
             )
 
-            if metrics["circuit_open"]:
+            if metrics["circuit_open"] and not settings.BENCHMARK_UNLIMITED:
                 continue
 
             latency = (

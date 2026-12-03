@@ -24,6 +24,11 @@ class ProviderStateStore:
         rpm: int,
     ) -> bool:
         redis = await self._redis()
+        inflight_key = self._key(provider, "inflight")
+
+        if settings.BENCHMARK_UNLIMITED:
+            await redis.incr(inflight_key)
+            return True
 
         # این اسکریپت ظرفیت، Circuit Breaker و Rate Limit
         # را به شکل اتمیک بررسی می‌کند.
@@ -58,7 +63,7 @@ class ProviderStateStore:
         result = await redis.eval(
             script,
             3,
-            self._key(provider, "inflight"),
+            inflight_key,
             self._key(provider, "rate"),
             self._key(provider, "circuit_open"),
             max_concurrency,
@@ -106,8 +111,9 @@ class ProviderStateStore:
             redis.call('SET', KEYS[1], ARGV[1])
         end
 
-        redis.call('DEL', KEYS[2])
-        redis.call('DEL', KEYS[3])
+        if ARGV[2] == '1' then
+            redis.call('DEL', KEYS[2], KEYS[3])
+        end
 
         return 1
         """
@@ -119,9 +125,13 @@ class ProviderStateStore:
             failures_key,
             self._key(provider, "circuit_open"),
             latency_ms,
+            int(not settings.BENCHMARK_UNLIMITED),
         )
 
     async def record_failure(self, provider: str) -> None:
+        if settings.BENCHMARK_UNLIMITED:
+            return
+
         redis = await self._redis()
 
         failures_key = self._key(provider, "failures")

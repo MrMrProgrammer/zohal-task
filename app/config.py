@@ -27,6 +27,7 @@ class Settings(BaseSettings):
 
     PROVIDER_TIMEOUT: float = 10
     MAX_PROVIDER_ATTEMPTS: int = 3
+    BENCHMARK_UNLIMITED: bool = False
 
     PROVIDER_A_MAX_CONCURRENCY: int = 20
     PROVIDER_B_MAX_CONCURRENCY: int = 10
